@@ -48,6 +48,26 @@ class HunterScanControllerTest {
     }
 
     @Test
+    fun duplicateMarketWatchRowsForOneInstrumentAreEvaluatedOnlyOnce() {
+        val gateway = FakeHunterGateway()
+        val states = mutableListOf<HunterScanUiState>()
+        val controller = HunterScanController(gateway, states::add, FakeTimeoutScheduler())
+        controller.scan()
+        val duplicate = quote(1, 60_000_000_000L).copy(symbol = "DUPLICATE")
+        gateway.marketWatchCallback!!(
+            ProviderResult.Success(
+                listOf(quote(1, 60_000_000_000L), duplicate, quote(2, 30_000_000_000L)),
+                now
+            )
+        )
+
+        assertEquals(listOf("INS1", "INS2"), gateway.candleRequests.map { it.value })
+        assertEquals(listOf("INS1", "INS2"), gateway.flowRequests.map { it.value })
+        assertEquals(2, states.last().evaluatedCount)
+        assertEquals(0, states.last().skippedCount)
+    }
+
+    @Test
     fun liveMarketWatchPriceIsPassedIntoHunterScoring() {
         val gateway = FakeHunterGateway()
         val states = mutableListOf<HunterScanUiState>()

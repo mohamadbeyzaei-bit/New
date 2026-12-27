@@ -24,6 +24,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.ConcurrentHashMap
 import android.os.Handler
 import android.os.Looper
 
@@ -106,9 +107,10 @@ data class HunterScanUiState(
 )
 
 /**
- * Bounded two-stage hunter scan. A single bulk market-watch request selects
- * at most eight liquid symbols; history and client-flow requests are then
- * made sequentially, never fanned out across the full market.
+ * Full-market hunter scan based on the Accuracy reference logic.
+ * Eligible instruments are deduplicated and ordered by traded value; each
+ * instrument is validated independently before scoring. Request timeouts are
+ * tracked independently so invalidation/disposal cancels every outstanding timer.
  */
 class HunterScanController(
     private val gateway: HunterScanGateway,
@@ -127,7 +129,7 @@ class HunterScanController(
     private var generation = 0
     private var state = HunterScanUiState()
     private var disposed = false
-    private var activeTimeout: HunterScanCancellation? = null
+    private val activeTimeouts = ConcurrentHashMap.newKeySet<HunterScanCancellation>()
 
     fun scan() {
         if (disposed || state.loading) return
@@ -146,6 +148,7 @@ class HunterScanController(
                     val shortlist = result.value.asSequence()
                         .filter { (it.tradedVolume ?: BigDecimal.ZERO).signum() > 0 }
                         .filter { (it.tradedValueRial ?: BigDecimal.ZERO).signum() > 0 }
+                        .distinctBy { it.instrumentId.value }
                         .sortedByDescending { it.tradedValueRial }
                         .toList()
                     if (shortlist.isEmpty()) {
@@ -337,7 +340,7 @@ class HunterScanController(
     fun invalidate() {
         if (!disposed) {
             generation++
-            cancelActiveTimeout()
+            cancelActiveTimeouts()
             if (state.loading) publish(state.copy(loading = false))
         }
     }
@@ -369,24 +372,24 @@ class HunterScanController(
             if (disposed || token != generation || !completed.compareAndSet(false, true)) {
                 return@schedule
             }
-            if (activeTimeout === cancellation) activeTimeout = null
+            activeTimeouts.remove(cancellation)
             onTimeout()
         }
-        activeTimeout = cancellation
+        activeTimeouts.add(cancellation)
         return {
             if (!completed.compareAndSet(false, true)) {
                 false
             } else {
                 cancellation.cancel()
-                if (activeTimeout === cancellation) activeTimeout = null
+                activeTimeouts.remove(cancellation)
                 true
             }
         }
     }
 
-    private fun cancelActiveTimeout() {
-        activeTimeout?.cancel()
-        activeTimeout = null
+    private fun cancelActiveTimeouts() {
+        activeTimeouts.toList().forEach { it.cancel() }
+        activeTimeouts.clear()
     }
 
     private fun publish(next: HunterScanUiState) {
