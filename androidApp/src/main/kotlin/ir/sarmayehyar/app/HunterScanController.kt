@@ -147,7 +147,6 @@ class HunterScanController(
                         .filter { (it.tradedVolume ?: BigDecimal.ZERO).signum() > 0 }
                         .filter { (it.tradedValueRial ?: BigDecimal.ZERO).signum() > 0 }
                         .sortedByDescending { it.tradedValueRial }
-                        .take(MAX_SYMBOLS)
                         .toList()
                     if (shortlist.isEmpty()) {
                         publish(HunterScanUiState(
@@ -476,7 +475,6 @@ class HunterScanController(
     }
 
     private companion object {
-        const val MAX_SYMBOLS = 8
         // 120 prior sessions plus the current session are required for a six-month return.
         const val MIN_RETURN_HISTORY_SESSIONS = 121
         const val REQUEST_TIMEOUT_MILLIS = 25_000L

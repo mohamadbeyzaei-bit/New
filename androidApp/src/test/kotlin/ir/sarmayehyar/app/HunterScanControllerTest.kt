@@ -24,18 +24,18 @@ class HunterScanControllerTest {
     private val now = Instant.parse("2026-12-23T09:00:00Z")
 
     @Test
-    fun scanEvaluatesAtMostEightHighestTurnoverSymbols() {
+    fun scanEvaluatesEveryEligibleMarketSymbolWithoutAnEightSymbolCap() {
         val gateway = FakeHunterGateway()
         val states = mutableListOf<HunterScanUiState>()
         val controller = HunterScanController(gateway, states::add, FakeTimeoutScheduler())
         controller.scan()
-        gateway.marketWatchCallback!!(ProviderResult.Success((1..12).map { quote(it, it.toLong() * 60_000_000_000L) }, now))
+        gateway.marketWatchCallback!!(ProviderResult.Success((1..24).map { quote(it, it.toLong() * 60_000_000_000L) }, now))
 
-        assertEquals(8, gateway.candleRequests.size)
-        assertEquals((12 downTo 5).map { "INS$it" }, gateway.candleRequests.map { it.value })
-        assertEquals(8, gateway.flowRequests.size)
-        assertEquals(12, states.last().universeCount)
-        assertEquals(8, states.last().evaluatedCount)
+        assertEquals(24, gateway.candleRequests.size)
+        assertEquals((24 downTo 1).map { "INS$it" }, gateway.candleRequests.map { it.value })
+        assertEquals(24, gateway.flowRequests.size)
+        assertEquals(24, states.last().universeCount)
+        assertEquals(24, states.last().evaluatedCount)
         assertEquals(0, states.last().skippedCount)
         val provenance = states.last().candidates.first().provenance!!
         assertEquals(now, provenance.marketWatchReceivedAt)
