@@ -115,7 +115,8 @@ data class HunterScanUiState(
 class HunterScanController(
     private val gateway: HunterScanGateway,
     private val onState: (HunterScanUiState) -> Unit,
-    private val timeoutScheduler: HunterScanTimeoutScheduler = MainThreadHunterScanTimeoutScheduler()
+    private val timeoutScheduler: HunterScanTimeoutScheduler = MainThreadHunterScanTimeoutScheduler(),
+    private val onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
 ) {
     private data class RawCandidate(
         val quote: MarketWatchQuote,
@@ -161,9 +162,15 @@ class HunterScanController(
                         val intradayByInstrument = linkedMapOf<String, Map<CandleInterval, HunterIntradayIntervalSummary>>()
                         var skipped = 0
                         val now = result.receivedAt
-                        fun next(index: Int) {
+                        var nextIndex = 0
+                        var completed = 0
+                        // هر فراخوانی یک جایگاه موازی را جلو می‌برد
+                        fun step(finishedOne: Boolean) {
                             if (token != generation) return
-                            if (index >= shortlist.size) {
+                            if (finishedOne) completed++
+                            else if (nextIndex >= shortlist.size) return
+                            onProgress(completed, shortlist.size)
+                            if (completed == shortlist.size) {
                                 val scored = raw.mapNotNull { item ->
                                     val turnover = item.quote.tradedValueRial?.toDouble() ?: return@mapNotNull null
                                     val quotePrice = item.quote.lastTradePrice ?: item.quote.closingPrice
@@ -221,18 +228,20 @@ class HunterScanController(
                                 )
                                 return
                             }
+                            if (nextIndex >= shortlist.size) return
+                            val index = nextIndex++
                             val quote = shortlist[index]
                             val from = now.minus(500, ChronoUnit.DAYS)
                             val finishCandles = armRequestTimeout(token) {
                                 skipped++
-                                next(index + 1)
+                                step(true)
                             }
                             try { gateway.fetchDailyCandles(quote.instrumentId, from, now) candleResult@{ candleResult ->
                                 if (!finishCandles()) return@candleResult
                                 if (token != generation) return@candleResult
                                 if (candleResult !is ProviderResult.Success) {
                                     skipped++
-                                    next(index + 1)
+                                    step(true)
                                     return@candleResult
                                 }
                                 // A daily bar is complete only after its Tehran-local
@@ -254,14 +263,14 @@ class HunterScanController(
                                     completedCandles.count { it.volume > 0 } < MIN_RETURN_HISTORY_SESSIONS
                                 ) {
                                     skipped++
-                                    next(index + 1)
+                                    step(true)
                                     return@candleResult
                                 }
                                 val throughDate = now.atZone(TEHRAN_ZONE).toLocalDate()
                                 val fromDate = throughDate.minusDays(FLOW_HISTORY_LOOKBACK_DAYS)
                                 val finishFlow = armRequestTimeout(token) {
                                     skipped++
-                                    next(index + 1)
+                                    step(true)
                                 }
                                 try { gateway.fetchClientTypeHistory(quote.instrumentId, fromDate, throughDate) flowResult@{ flowResult ->
                                     if (!finishFlow()) return@flowResult
@@ -281,6 +290,11 @@ class HunterScanController(
                                                 flowReceivedAt = flowResult.receivedAt,
                                                 flowTradingDate = latestFlowDay.tradingDate
                                             )
+                                            // درون‌روزی در امتیاز اثر ندارد و کند است؛ فقط برای پرمعامله‌ترین‌ها
+                                            if (index >= INTRADAY_SYMBOL_LIMIT) {
+                                                step(true)
+                                                return@flowResult
+                                            }
                                             val intradayFrom = now.atZone(TEHRAN_ZONE).toLocalDate()
                                                 .minusDays(INTRADAY_CALENDAR_LOOKBACK_DAYS - 1)
                                                 .atStartOfDay(TEHRAN_ZONE).toInstant()
@@ -295,7 +309,7 @@ class HunterScanController(
                                             ) {
                                                 intradayByInstrument[quote.instrumentId.value] =
                                                     unavailableIntraday(intradayIntervals, now, "مهلت دریافت داده درون‌روزی پایان یافت")
-                                                next(index + 1)
+                                                step(true)
                                             }
                                             try {
                                                 gateway.fetchIntradayIntervals(
@@ -311,23 +325,23 @@ class HunterScanController(
                                                             intradayIntervals, intradayResult.error.occurredAt, intradayResult.error.message
                                                         )
                                                     }
-                                                    next(index + 1)
+                                                    step(true)
                                                 }
                                             } catch (_: Exception) {
                                                 if (finishIntraday()) {
                                                     intradayByInstrument[quote.instrumentId.value] =
                                                         unavailableIntraday(intradayIntervals, now, "دریافت تاریخچه درون‌روزی ناموفق بود")
-                                                    next(index + 1)
+                                                    step(true)
                                                 }
                                             }
                                             return@flowResult
                                         } else skipped++
                                     } else skipped++
-                                    next(index + 1)
-                                } } catch (_: Exception) { if (finishFlow()) { skipped++; next(index + 1) } }
-                            } } catch (_: Exception) { if (finishCandles()) { skipped++; next(index + 1) } }
+                                    step(true)
+                                } } catch (_: Exception) { if (finishFlow()) { skipped++; step(true) } }
+                            } } catch (_: Exception) { if (finishCandles()) { skipped++; step(true) } }
                         }
-                        next(0)
+                        repeat(minOf(PARALLEL_SYMBOLS, shortlist.size)) { step(false) }
                     }
                 }
             }
@@ -353,7 +367,7 @@ class HunterScanController(
         if (disposed) return
         disposed = true
         generation++
-        cancelActiveTimeout()
+        cancelActiveTimeouts()
     }
 
     /**
@@ -486,6 +500,8 @@ class HunterScanController(
         const val FLOW_HISTORY_LOOKBACK_DAYS = 14L
         const val MAX_FLOW_AGE_DAYS = 10L
         const val INTRADAY_CALENDAR_LOOKBACK_DAYS = 10L
+        const val INTRADAY_SYMBOL_LIMIT = 20
+        const val PARALLEL_SYMBOLS = 6
         val TEHRAN_ZONE: ZoneId = ZoneId.of("Asia/Tehran")
     }
 }

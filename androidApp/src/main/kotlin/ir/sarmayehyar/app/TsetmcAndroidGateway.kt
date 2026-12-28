@@ -44,7 +44,7 @@ import java.util.concurrent.atomic.AtomicLong
  * All network/provider work runs off the UI thread; callbacks return on main.
  */
 class TsetmcAndroidGateway(
-    private val worker: ExecutorService = Executors.newFixedThreadPool(2),
+    private val worker: ExecutorService = Executors.newFixedThreadPool(8),
     private val client: TsetmcRawClient = TsetmcRawClient(TsetmcUrlConnectionTransport()),
     private val callbackDispatcher: (Runnable) -> Unit = { command ->
         Handler(Looper.getMainLooper()).post(command)

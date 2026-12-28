@@ -111,13 +111,17 @@ class AperScanController(
                         val matches = mutableListOf<AperCandidate>()
                         var evaluated = 0
                         var skipped = 0
-                        fun next(index: Int) {
+                        var nextIndex = 0
+                        var completed = 0
+                        fun step(finishedOne: Boolean) {
                             if (!current(token)) return
-                            if (index == quotes.size) {
+                            if (finishedOne) completed++
+                            else if (nextIndex >= quotes.size) return
+                            if (completed == quotes.size) {
                                 publish(AperUiState(
                                     candidates = matches.sortedBy { it.gapPercent },
                                     marketCount = quotes.size,
-                                    scanned = index,
+                                    scanned = completed,
                                     evaluated = evaluated,
                                     skipped = skipped,
                                     error = if (matches.isEmpty())
@@ -126,12 +130,13 @@ class AperScanController(
                                 ))
                                 return
                             }
-                            val quote = quotes[index]
+                            if (nextIndex >= quotes.size) return
+                            val quote = quotes[nextIndex++]
                             publish(AperUiState(
                                 loading = true,
                                 candidates = matches.sortedBy { it.gapPercent },
                                 marketCount = quotes.size,
-                                scanned = index + 1,
+                                scanned = completed + 1,
                                 evaluated = evaluated,
                                 skipped = skipped
                             ))
@@ -174,14 +179,14 @@ class AperScanController(
                                             }
                                         }
                                     }
-                                    next(index + 1)
+                                    step(true)
                                 }
                             } catch (_: Exception) {
                                 skipped++
-                                next(index + 1)
+                                step(true)
                             }
                         }
-                        next(0)
+                        repeat(minOf(6, quotes.size)) { step(false) }
                     }
                 }
             }

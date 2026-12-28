@@ -81,8 +81,9 @@ fun NativeHunterScreen(gateway: TsetmcAndroidGateway, codalGateway: CodalAndroid
             }
         }
     }
+    var progress by remember { mutableStateOf("") }
     val controller = remember(gateway) {
-        HunterScanController(gateway, onState = { state = it })
+        HunterScanController(gateway, onState = { state = it }, onProgress = { done, total -> progress = "$done از $total" })
     }
     DisposableEffect(controller) {
         screenGeneration += 1
@@ -109,7 +110,7 @@ fun NativeHunterScreen(gateway: TsetmcAndroidGateway, codalGateway: CodalAndroid
             ) {
                 Text("شکار سهم", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "پیش‌اسکن یک‌درخواستی بازار و ارزیابی حداکثر ۸ نماد برتر؛ " +
+                    "اسکن همهٔ نمادهای معامله‌شدهٔ بازار؛ " +
                         "امتیاز فقط با حداقل ۱۲۱ کندل روزانه و جریان حقیقی معتبر محاسبه می‌شود.",
                     color = HunterMuted, fontSize = 11.sp, lineHeight = 19.sp
                 )
@@ -128,9 +129,12 @@ fun NativeHunterScreen(gateway: TsetmcAndroidGateway, codalGateway: CodalAndroid
                         }
                         Text(if (state.loading) "در حال اسکن..." else "شروع اسکن", color = Color(0xFF08110E))
                     }
+                    if (state.loading) {
+                        Button(onClick = { controller.invalidate() }) { Text("توقف") }
+                    }
                     Spacer(Modifier.weight(1f))
                     Text(
-                        if (state.loading) "در حال ارزیابی" else "ارزیابی: ${state.evaluatedCount} · رد: ${state.skippedCount}",
+                        if (state.loading) "در حال ارزیابی: $progress" else "ارزیابی: ${state.evaluatedCount} · رد: ${state.skippedCount}",
                         color = HunterMuted, fontSize = 10.sp
                     )
                 }
