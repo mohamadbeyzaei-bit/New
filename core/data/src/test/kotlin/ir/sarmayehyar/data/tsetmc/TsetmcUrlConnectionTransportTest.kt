@@ -263,6 +263,19 @@ class TsetmcUrlConnectionTransportTest {
     }
 
     @Test
+    fun `accepts full-market payloads above the former two megabyte cap`() {
+        val payload = "x".repeat(2_000_001)
+        val transport = TsetmcUrlConnectionTransport(
+            connectionFactory = { url -> FakeConnection(url, 200, payload.toByteArray(Charsets.UTF_8)) }
+        )
+        val result = TsetmcRawClient(transport).get(
+            "https://cdn.tsetmc.com/api/Instrument/GetInstrumentInfo/123"
+        )
+        val success = assertIs<ProviderResult.Success<String>>(result)
+        assertEquals(payload.length, success.value.length)
+    }
+
+    @Test
     fun `raw client rejects response exceeding the transport byte cap`() {
         val transport = TsetmcUrlConnectionTransport(
             maxResponseBytes = 4,
