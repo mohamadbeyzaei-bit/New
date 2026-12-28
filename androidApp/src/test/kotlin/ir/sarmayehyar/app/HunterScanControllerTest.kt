@@ -56,7 +56,7 @@ class HunterScanControllerTest {
         val duplicate = quote(1, 60_000_000_000L).copy(symbol = "DUPLICATE")
         gateway.marketWatchCallback!!(
             ProviderResult.Success(
-                listOf(quote(1, 60_000_000_000L), duplicate, quote(2, 30_000_000_000L)),
+                listOf(quote(1, 60_000_000_000L), duplicate, quote(2, 60_000_000_000L)),
                 now
             )
         )
