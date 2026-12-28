@@ -91,7 +91,8 @@ class CodalQuarterlyFinancialsClient(
     private val sheetId: Int = 1,
     private val clock: () -> Instant = Instant::now,
     private val monotonicTimeMillis: () -> Long = { System.nanoTime() / 1_000_000L },
-    private val maxLoadDurationMillis: Long = 180_000L
+    private val maxLoadDurationMillis: Long = 180_000L,
+    private val parallelSheets: Int = 1
 ) {
     init {
         require(maxSearchPages in 1..100)
@@ -214,6 +215,21 @@ class CodalQuarterlyFinancialsClient(
         val filings = selected.entries
             .sortedBy { it.key }
             .takeLast(requiredQuarters + 1)
+        // دریافت هم‌زمان صورت‌های مالی؛ کندترین مرحلهٔ بنیادی
+        val prefetched: Map<String, ProviderResult<CodalStatementSheet>> =
+            if (parallelSheets <= 1) emptyMap() else {
+                val pool = java.util.concurrent.Executors.newFixedThreadPool(parallelSheets)
+                try {
+                    val urls = filings.mapNotNull { it.value.second.url?.takeIf(String::isNotBlank) }.distinct()
+                    val tasks = urls.map { url -> java.util.concurrent.Callable { url to safeLoadSheet(url, sheetId) } }
+                    val remaining = (deadlineMillis - monotonicTimeMillis()).coerceAtLeast(1L)
+                    pool.invokeAll(tasks, remaining, java.util.concurrent.TimeUnit.MILLISECONDS)
+                        .filterNot { it.isCancelled }
+                        .associate { it.get() }
+                } finally {
+                    pool.shutdownNow()
+                }
+            }
         val reports = filings.map { (period, pair) ->
             val (periodEnd, filing) = pair
             val url = filing.url
@@ -227,7 +243,7 @@ class CodalQuarterlyFinancialsClient(
                     period, periodEnd, filing, null, null, "Codal filing has no report URL"
                 )
             } else {
-                val sheetResult = safeLoadSheet(url, sheetId)
+                val sheetResult = prefetched[url] ?: safeLoadSheet(url, sheetId)
                 if (timeBudgetExceeded()) {
                     CodalQuarterlyFinancialReport(
                         period, periodEnd, filing, null, null,
