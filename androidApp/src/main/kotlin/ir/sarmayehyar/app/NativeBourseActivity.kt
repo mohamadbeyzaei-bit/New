@@ -62,12 +62,12 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneId
 
-private val Ink = Color(0xFF080B0D)
-private val Panel = Color(0xFF141A1E)
-private val PanelSoft = Color(0xFF1B2429)
-private val Mint = Color(0xFF63D6AE)
-private val Muted = Color(0xFF9AA8AD)
-private val Danger = Color(0xFFFF7777)
+private val Ink = Color(0xFF050505)
+private val Panel = Color(0xFF101010)
+private val PanelSoft = Color(0xFF151515)
+private val Mint = Color(0xFF00C878)
+private val Muted = Color(0xFF929292)
+private val Danger = Color(0xFFF04452)
 
 class NativeBourseActivity : ComponentActivity() {
     private lateinit var gateway: TsetmcAndroidGateway
@@ -76,8 +76,8 @@ class NativeBourseActivity : ComponentActivity() {
     @Suppress("DEPRECATION") // Keep the existing system-bar colors without changing edge-to-edge behavior.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(8, 11, 13)
-        window.navigationBarColor = android.graphics.Color.rgb(8, 11, 13)
+        window.statusBarColor = android.graphics.Color.rgb(5, 5, 5)
+        window.navigationBarColor = android.graphics.Color.rgb(5, 5, 5)
         gateway = TsetmcAndroidGateway()
         codalGateway = CodalAndroidGateway()
         setContent {
@@ -86,7 +86,7 @@ class NativeBourseActivity : ComponentActivity() {
                 onPrimary = Ink,
                 background = Ink,
                 surface = Panel,
-                onSurface = Color(0xFFEAF0F2),
+                onSurface = Color(0xFFF4F4F4),
                 secondary = Color(0xFF8CB8FF)
             )) {
                 NativeAppShell(gateway, codalGateway)
@@ -403,7 +403,7 @@ fun NativeBourseScreen(gateway: TsetmcAndroidGateway, codalGateway: CodalAndroid
                                                 Modifier.fillMaxWidth().padding(9.dp),
                                                 verticalArrangement = Arrangement.spacedBy(3.dp)
                                             ) {
-                                                Text(filing.title, color = Color(0xFFEAF0F2), fontSize = 12.sp,
+                                                Text(filing.title, color = Color(0xFFF4F4F4), fontSize = 12.sp,
                                                     fontWeight = FontWeight.SemiBold, maxLines = 2)
                                                 Text("${filing.publishedDate.value}  ·  شماره پیگیری ${filing.tracingNumber}",
                                                     color = Muted, fontSize = 10.sp)

@@ -46,12 +46,12 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.UUID
 
-private val PortfolioBackground = Color(0xFF0B0E11)
-private val PortfolioPanel = Color(0xFF131722)
-private val PortfolioBorder = Color(0xFF252A35)
-private val PortfolioMuted = Color(0xFF9298A2)
-private val PortfolioText = Color(0xFFE5E7EB)
-private val PortfolioAccent = Color(0xFF26A69A)
+private val PortfolioBackground = Color(0xFF050505)
+private val PortfolioPanel = Color(0xFF101010)
+private val PortfolioBorder = Color(0xFF262626)
+private val PortfolioMuted = Color(0xFF929292)
+private val PortfolioText = Color(0xFFF4F4F4)
+private val PortfolioAccent = Color(0xFF00C878)
 private const val PORTFOLIO_PREFS = "sarmayehyar_portfolio"
 private const val PORTFOLIO_KEY = "assets_v1"
 
@@ -82,7 +82,7 @@ fun NativePortfolioScreen() {
                 val pnl = valuation.unrealizedProfitLossRial
                 Text(
                     "سود و زیان دارایی‌های دارای قیمت خرید و قیمت روز: ${formatToman(pnl)} تومان",
-                    color = if (pnl.signum() >= 0) PortfolioAccent else Color(0xFFFF7777),
+                    color = if (pnl.signum() >= 0) PortfolioAccent else Color(0xFFF04452),
                     fontSize = 11.sp
                 )
                 Text(
@@ -123,7 +123,7 @@ fun NativePortfolioScreen() {
                             TextButton(onClick = {
                                 assets.remove(asset)
                                 savePortfolioAssets(context, assets)
-                            }) { Text("حذف", color = Color(0xFFFF7777), fontSize = 10.sp) }
+                            }) { Text("حذف", color = Color(0xFFF04452), fontSize = 10.sp) }
                         }
                         val row = valuation.assets.firstOrNull { it.assetId == asset.id }
                         Text(
@@ -136,7 +136,7 @@ fun NativePortfolioScreen() {
                         )
                         row?.unrealizedProfitLossRial?.let {
                             Text("سود/زیان: ${formatToman(it)} تومان",
-                                color = if (it.signum() >= 0) PortfolioAccent else Color(0xFFFF7777),
+                                color = if (it.signum() >= 0) PortfolioAccent else Color(0xFFF04452),
                                 fontSize = 10.sp)
                         }
                     }
@@ -244,7 +244,7 @@ private fun PortfolioAddDialog(
                     Text("می‌توانی دارایی را بدون قیمت روز ثبت کنی و بعداً قیمتش را وارد کنی.",
                         color = PortfolioMuted, fontSize = 10.sp)
                 }
-                error?.let { Text(it, color = Color(0xFFFF7777), fontSize = 10.sp) }
+                error?.let { Text(it, color = Color(0xFFF04452), fontSize = 10.sp) }
             }
         },
         confirmButton = {

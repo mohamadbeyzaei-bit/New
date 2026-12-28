@@ -39,11 +39,11 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private val HunterPanel = Color(0xFF141A20)
-private val HunterMuted = Color(0xFF98A2AD)
-private val HunterAccent = Color(0xFF48C9A4)
-private val HunterPositive = Color(0xFF36C995)
-private val HunterNegative = Color(0xFFFF7777)
+private val HunterPanel = Color(0xFF101010)
+private val HunterMuted = Color(0xFF929292)
+private val HunterAccent = Color(0xFF00C878)
+private val HunterPositive = Color(0xFF00C878)
+private val HunterNegative = Color(0xFFF04452)
 
 @Composable
 fun NativeHunterScreen(gateway: TsetmcAndroidGateway, codalGateway: CodalAndroidGateway) {
@@ -281,7 +281,7 @@ private fun HunterCandidateRow(
             Button(
                 onClick = onLoadQuarterly,
                 enabled = !quarterlyLoading,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF263541))
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF262626))
             ) {
                 if (quarterlyLoading) CircularProgressIndicator(
                     modifier = Modifier.padding(end = 7.dp), color = HunterAccent, strokeWidth = 2.dp

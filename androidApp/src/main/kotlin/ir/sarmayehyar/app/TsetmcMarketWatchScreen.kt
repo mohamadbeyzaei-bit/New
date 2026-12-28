@@ -102,7 +102,7 @@ fun TsetmcMarketWatchScreen(
             Text("دریافت داده: $it", color = Color.Gray, fontSize = 10.sp)
         }
         if (loading && quotes.isEmpty()) CircularProgressIndicator()
-        error?.let { Text(it, color = Color(0xFFFF7777), fontSize = 12.sp) }
+        error?.let { Text(it, color = Color(0xFFF04452), fontSize = 12.sp) }
         if (!loading && visibleQuotes.isEmpty() && error == null) {
             Text("برای این بخش نماد معتبری دریافت نشد.", color = Color.Gray)
         }
@@ -146,7 +146,7 @@ fun TsetmcMarketWatchScreen(
 private fun MarketSummaryCell(label: String, value: String, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
-        color = Color(0xFF151B22),
+        color = Color(0xFF101010),
         shape = MaterialTheme.shapes.small
     ) {
         Column(
@@ -171,13 +171,13 @@ private fun MarketWatchQuoteRow(quote: MarketWatchQuote) {
     }
     val changeColor = when {
         changePercent == null || changePercent.signum() == 0 -> Color.Gray
-        changePercent.signum() > 0 -> Color(0xFF35B98A)
-        else -> Color(0xFFE36D75)
+        changePercent.signum() > 0 -> Color(0xFF00C878)
+        else -> Color(0xFFF04452)
     }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = Color(0xFF151B22),
+        color = Color(0xFF101010),
         shape = MaterialTheme.shapes.medium
     ) {
         Column(

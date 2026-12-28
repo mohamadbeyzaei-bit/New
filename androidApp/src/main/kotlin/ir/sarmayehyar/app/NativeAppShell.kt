@@ -1,5 +1,13 @@
 package ir.sarmayehyar.app
 
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,12 +33,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val ShellBackground = Color(0xFF0B0E11)
-private val ShellPanel = Color(0xFF131722)
-private val ShellBorder = Color(0xFF252A35)
-private val ShellMuted = Color(0xFF9298A2)
-private val ShellText = Color(0xFFE5E7EB)
-private val ShellAccent = Color(0xFF26A69A)
+private val ShellBackground = Color(0xFF050505)
+private val ShellPanel = Color(0xFF101010)
+private val ShellBorder = Color(0xFF262626)
+private val ShellMuted = Color(0xFF929292)
+private val ShellText = Color(0xFFF4F4F4)
+private val ShellAccent = Color(0xFF00C878)
 
 @Composable
 fun NativeAppShell(
@@ -39,7 +47,9 @@ fun NativeAppShell(
 ) {
     var selectedTool by remember { mutableStateOf<String?>(null) }
 
-    Column(Modifier.fillMaxSize().background(ShellBackground)) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    Column(Modifier.fillMaxSize().background(ShellBackground).statusBarsPadding().navigationBarsPadding()) {
+        TickerBar()
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (selectedTool) {
                         "analysis" -> ToolPanel("تحلیل نماد", onBack = { selectedTool = null }) {
@@ -75,6 +85,7 @@ fun NativeAppShell(
             }
         }
     }
+}
 }
 
 private data class ToolItem(
@@ -148,7 +159,7 @@ private fun ToolTile(item: ToolItem, modifier: Modifier = Modifier, onClick: () 
             horizontalAlignment = Alignment.Start
         ) {
             Surface(
-                color = Color(0xFF202631),
+                color = Color(0xFF151515),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Box(Modifier.padding(horizontal = 11.dp, vertical = 7.dp)) {
@@ -183,11 +194,18 @@ private fun ToolPanel(
                     shape = RoundedCornerShape(9.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, ShellBorder)
                 ) {
-                    Text("بازگشت", color = ShellText, fontSize = 11.sp,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                    Text("→ بازگشت", color = ShellText, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp))
                 }
             }
             Text(title, color = ShellText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        }
+        Surface(Modifier.fillMaxWidth(), color = ShellPanel, shape = RoundedCornerShape(10.dp)) {
+            Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(3.dp).fillMaxHeight().background(Color(0xFFD8B45A)))
+                Text(title, color = ShellText, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp))
+            }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) { content() }
     }

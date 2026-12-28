@@ -219,9 +219,9 @@ class AperScanController(
     }
 }
 
-private val AperPanel = Color(0xFF141A20)
-private val AperMuted = Color(0xFF98A2AD)
-private val AperAccent = Color(0xFF48C9A4)
+private val AperPanel = Color(0xFF101010)
+private val AperMuted = Color(0xFF929292)
+private val AperAccent = Color(0xFF00C878)
 
 @Composable
 fun NativeAperScreen(gateway: TsetmcAndroidGateway) {
@@ -243,7 +243,7 @@ fun NativeAperScreen(gateway: TsetmcAndroidGateway) {
                     AperRange.values().forEach { item ->
                         Button(onClick = { range = item },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (range == item) AperAccent else Color(0xFF252D36),
+                                containerColor = if (range == item) AperAccent else Color(0xFF262626),
                                 contentColor = if (range == item) Color(0xFF08110E) else Color.White
                             ), shape = RoundedCornerShape(9.dp)) {
                             Text(item.label, fontSize = 10.sp)
@@ -268,7 +268,7 @@ fun NativeAperScreen(gateway: TsetmcAndroidGateway) {
                     Text("ارزیابی‌شده ${faAper(state.evaluated)} · ردشده ${faAper(state.skipped)}",
                         color = AperMuted, fontSize = 10.sp)
                 }
-                state.error?.let { Text(it, color = Color(0xFFFF7777), fontSize = 11.sp) }
+                state.error?.let { Text(it, color = Color(0xFFF04452), fontSize = 11.sp) }
             }
         }
         if (state.candidates.isNotEmpty()) {
