@@ -126,7 +126,8 @@ data class HunterInput(
     val marketAverageOneMonthReturnPercent: Double?,
     val horizon: HunterHorizon,
     val risk: HunterRisk,
-    val mode: HunterMode = HunterMode.ALL
+    val mode: HunterMode = HunterMode.ALL,
+    val enforceMinimumTurnover: Boolean = true
 )
 
 object StockHunterScoring {
@@ -220,7 +221,7 @@ object StockHunterScoring {
         val abovePeak = gap < 0.0 && gap >= -3.0
         val nearResistance = last >= resistance * 0.93
         val rsi = rsi(close, 14)
-        if (input.turnoverRial < input.risk.minimumTurnoverRial) return null
+        if (input.enforceMinimumTurnover && input.turnoverRial < input.risk.minimumTurnoverRial) return null
         if (input.risk == HunterRisk.LOW && rsi > 70.0) return null
         val selected = when (input.mode) {
             HunterMode.BELOW_PEAK_ZONE -> inZone
