@@ -103,7 +103,8 @@ data class HunterScanUiState(
     val evaluatedCount: Int = 0,
     val skippedCount: Int = 0,
     val error: String? = null,
-    val receivedAt: Instant? = null
+    val receivedAt: Instant? = null,
+    val closedMarket: Boolean = false
 )
 
 /**
@@ -130,6 +131,9 @@ class HunterScanController(
     /** تعداد نماد هم‌زمان؛ رابط کاربری آن را بالا می‌برد. */
     var parallelism: Int = 1
 
+    /** اگر امروز معامله‌ای نبود، با آخرین روز معاملاتی اسکن شود. */
+    var allowClosedMarket: Boolean = false
+
     private var generation = 0
     private var state = HunterScanUiState()
     private var disposed = false
@@ -143,18 +147,20 @@ class HunterScanController(
             publish(HunterScanUiState(error = "مهلت دریافت اطلاعات بازار به پایان رسید"))
         }
         try {
-            gateway.fetchMarketWatch(MarketWatchQuery(showTraded = true)) { result ->
+            gateway.fetchMarketWatch(MarketWatchQuery(showTraded = !allowClosedMarket)) { result ->
             if (!finishMarketWatch()) return@fetchMarketWatch
             if (token != generation) return@fetchMarketWatch
             when (result) {
                 is ProviderResult.Failure -> publish(HunterScanUiState(error = result.error.message))
                 is ProviderResult.Success -> {
-                    val shortlist = result.value.asSequence()
+                    val traded = result.value.asSequence()
                         .filter { (it.tradedVolume ?: BigDecimal.ZERO).signum() > 0 }
                         .filter { (it.tradedValueRial ?: BigDecimal.ZERO).signum() > 0 }
                         .distinctBy { it.instrumentId.value }
                         .sortedByDescending { it.tradedValueRial }
                         .toList()
+                    val closedMarket = allowClosedMarket && traded.isEmpty()
+                    val shortlist = if (closedMarket) result.value.distinctBy { it.instrumentId.value } else traded
                     if (shortlist.isEmpty()) {
                         publish(HunterScanUiState(
                             universeCount = result.value.size,
@@ -175,8 +181,15 @@ class HunterScanController(
                             onProgress(completed, shortlist.size)
                             if (completed == shortlist.size) {
                                 val scored = raw.mapNotNull { item ->
-                                    val turnover = item.quote.tradedValueRial?.toDouble() ?: return@mapNotNull null
-                                    val quotePrice = item.quote.lastTradePrice ?: item.quote.closingPrice
+                                    val lastBar = item.candles.last()
+                                    val turnover = if (closedMarket) {
+                                        lastBar.tradedValueRial?.toDouble()
+                                            ?: (lastBar.close.toDouble() * lastBar.volume)
+                                    } else {
+                                        item.quote.tradedValueRial?.toDouble() ?: return@mapNotNull null
+                                    }
+                                    val quotePrice = if (closedMarket) null
+                                        else item.quote.lastTradePrice ?: item.quote.closingPrice
                                     val currentMarketPrice = quotePrice?.let { price ->
                                         val outsideSessionRange =
                                             item.quote.minimumPrice?.let { price < it } == true ||
@@ -199,7 +212,8 @@ class HunterScanController(
                                             marketAverageOneMonthReturnPercent = null,
                                             horizon = HunterHorizon.SWING,
                                             risk = HunterRisk.HIGH,
-                                            mode = HunterMode.ALL
+                                            mode = HunterMode.ALL,
+                                            enforceMinimumTurnover = false
                                         )
                                     ) ?: return@mapNotNull null
                                     candidate.copy(
@@ -226,7 +240,8 @@ class HunterScanController(
                                         error = if (scored.isEmpty())
                                             "اطلاعات معتبر کافی برای امتیازدهی نمادهای منتخب دریافت نشد"
                                         else null,
-                                        receivedAt = now
+                                        receivedAt = now,
+                                        closedMarket = closedMarket
                                     )
                                 )
                                 return

@@ -84,7 +84,10 @@ fun NativeHunterScreen(gateway: TsetmcAndroidGateway, codalGateway: CodalAndroid
     var progress by remember { mutableStateOf("") }
     val controller = remember(gateway) {
         HunterScanController(gateway, onState = { state = it }, onProgress = { done, total -> progress = "$done از $total" })
-            .also { it.parallelism = 6 }
+            .also {
+                it.parallelism = 6
+                it.allowClosedMarket = true
+            }
     }
     DisposableEffect(controller) {
         screenGeneration += 1
@@ -140,6 +143,10 @@ fun NativeHunterScreen(gateway: TsetmcAndroidGateway, codalGateway: CodalAndroid
                     )
                 }
                 state.error?.let { Text(it, color = HunterNegative, fontSize = 11.sp) }
+                if (state.closedMarket) {
+                    Text("امروز هنوز معامله‌ای نیست؛ نتایج بر اساس آخرین روز معاملاتی است.",
+                        color = HunterMuted, fontSize = 11.sp)
+                }
                 state.receivedAt?.let {
                     Text("زمان دریافت پیش‌اسکن: ${formatTimestamp(it)}", color = HunterMuted, fontSize = 10.sp)
                 }

@@ -51,7 +51,7 @@ fun TsetmcMarketWatchScreen(
         if (loading) return
         loading = true
         error = null
-        gateway.fetchMarketWatch(MarketWatchQuery(showTraded = true)) { result ->
+        gateway.fetchMarketWatch(MarketWatchQuery(showTraded = false)) { result ->
             loading = false
             when (result) {
                 is ProviderResult.Success -> {

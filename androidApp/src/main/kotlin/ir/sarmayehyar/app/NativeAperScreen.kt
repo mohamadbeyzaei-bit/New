@@ -72,6 +72,7 @@ class AperScanController(
     private val clock: () -> Instant = Instant::now
 ) {
     var parallelism: Int = 1
+    var allowClosedMarket: Boolean = false
 
     private var generation = 0L
     private var disposed = false
@@ -81,7 +82,7 @@ class AperScanController(
         val token = ++generation
         publish(AperUiState(loading = true))
         try {
-            gateway.fetchMarketWatch(MarketWatchQuery(showTraded = true)) market@{ market ->
+            gateway.fetchMarketWatch(MarketWatchQuery(showTraded = !allowClosedMarket)) market@{ market ->
                 if (!current(token)) return@market
                 when (market) {
                     is ProviderResult.Failure -> publish(AperUiState(error = market.error.message))
@@ -89,7 +90,7 @@ class AperScanController(
                         // Market=0 requests the combined market-watch universe (TSE + Fara Bourse).
                         // Only instruments with evidence of an actual trade in this session qualify.
                         // No cap: every eligible instrument is scanned.
-                        val quotes = market.value.asSequence()
+                        val traded = market.value.asSequence()
                             .filter { (it.tradedVolume ?: BigDecimal.ZERO).signum() > 0 }
                             .filter { (it.tradedValueRial ?: BigDecimal.ZERO).signum() > 0 }
                             .filter { (it.tradeCount ?: 0L) > 0L }
@@ -99,6 +100,8 @@ class AperScanController(
                             }
                             .sortedByDescending { it.tradedValueRial }
                             .toList()
+                        val closedMarket = allowClosedMarket && traded.isEmpty()
+                        val quotes = if (closedMarket) market.value.distinctBy { it.instrumentId.value } else traded
                         if (quotes.isEmpty()) {
                             publish(AperUiState(error = "نماد دارای معامله و ارزش معاملات معتبر پیدا نشد"))
                             return@market
@@ -157,10 +160,14 @@ class AperScanController(
                                             if (!usableHistory) {
                                                 skipped++
                                             } else {
-                                                val livePrice = listOfNotNull(quote.lastTradePrice, quote.closingPrice)
-                                                    .firstOrNull { it.signum() > 0 }
+                                                val livePrice = if (closedMarket) {
+                                                    candles.maxByOrNull { it.closeTime }?.close
+                                                } else {
+                                                    listOfNotNull(quote.lastTradePrice, quote.closingPrice)
+                                                        .firstOrNull { it.signum() > 0 }
+                                                }
                                                 val currentPrice = livePrice?.toDouble()
-                                                val outsideSessionRange = livePrice?.let { price ->
+                                                val outsideSessionRange = livePrice?.takeUnless { closedMarket }?.let { price ->
                                                     quote.minimumPrice?.let { price < it } == true ||
                                                         quote.maximumPrice?.let { price > it } == true
                                                 } == true
@@ -220,7 +227,7 @@ private val AperAccent = Color(0xFF48C9A4)
 fun NativeAperScreen(gateway: TsetmcAndroidGateway) {
     var state by remember { mutableStateOf(AperUiState()) }
     var range by remember { mutableStateOf(AperRange.ONE_YEAR) }
-    val controller = remember(gateway) { AperScanController(gateway, onState = { state = it }).also { it.parallelism = 6 } }
+    val controller = remember(gateway) { AperScanController(gateway, onState = { state = it }).also { it.parallelism = 6; it.allowClosedMarket = true } }
     DisposableEffect(controller) { onDispose { controller.dispose() } }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
