@@ -84,6 +84,7 @@ fun NativeHunterScreen(gateway: TsetmcAndroidGateway, codalGateway: CodalAndroid
     var progress by remember { mutableStateOf("") }
     val controller = remember(gateway) {
         HunterScanController(gateway, onState = { state = it }, onProgress = { done, total -> progress = "$done از $total" })
+            .also { it.parallelism = 6 }
     }
     DisposableEffect(controller) {
         screenGeneration += 1

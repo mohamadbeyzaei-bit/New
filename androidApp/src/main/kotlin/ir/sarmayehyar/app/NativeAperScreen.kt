@@ -71,6 +71,8 @@ class AperScanController(
     private val onState: (AperUiState) -> Unit,
     private val clock: () -> Instant = Instant::now
 ) {
+    var parallelism: Int = 1
+
     private var generation = 0L
     private var disposed = false
 
@@ -186,7 +188,7 @@ class AperScanController(
                                 step(true)
                             }
                         }
-                        repeat(minOf(6, quotes.size)) { step(false) }
+                        repeat(minOf(parallelism, quotes.size)) { step(false) }
                     }
                 }
             }
@@ -218,7 +220,7 @@ private val AperAccent = Color(0xFF48C9A4)
 fun NativeAperScreen(gateway: TsetmcAndroidGateway) {
     var state by remember { mutableStateOf(AperUiState()) }
     var range by remember { mutableStateOf(AperRange.ONE_YEAR) }
-    val controller = remember(gateway) { AperScanController(gateway, onState = { state = it }) }
+    val controller = remember(gateway) { AperScanController(gateway, onState = { state = it }).also { it.parallelism = 6 } }
     DisposableEffect(controller) { onDispose { controller.dispose() } }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {

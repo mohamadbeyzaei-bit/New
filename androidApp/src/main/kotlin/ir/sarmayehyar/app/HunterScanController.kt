@@ -127,6 +127,9 @@ class HunterScanController(
         val flowTradingDate: LocalDate
     )
 
+    /** تعداد نماد هم‌زمان؛ رابط کاربری آن را بالا می‌برد. */
+    var parallelism: Int = 1
+
     private var generation = 0
     private var state = HunterScanUiState()
     private var disposed = false
@@ -341,7 +344,7 @@ class HunterScanController(
                                 } } catch (_: Exception) { if (finishFlow()) { skipped++; step(true) } }
                             } } catch (_: Exception) { if (finishCandles()) { skipped++; step(true) } }
                         }
-                        repeat(minOf(PARALLEL_SYMBOLS, shortlist.size)) { step(false) }
+                        repeat(minOf(parallelism, shortlist.size)) { step(false) }
                     }
                 }
             }
@@ -501,7 +504,6 @@ class HunterScanController(
         const val MAX_FLOW_AGE_DAYS = 10L
         const val INTRADAY_CALENDAR_LOOKBACK_DAYS = 10L
         const val INTRADAY_SYMBOL_LIMIT = 20
-        const val PARALLEL_SYMBOLS = 6
         val TEHRAN_ZONE: ZoneId = ZoneId.of("Asia/Tehran")
     }
 }
